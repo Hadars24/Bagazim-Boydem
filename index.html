@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>בוידעם: מחלקת הבג"צים (סולו)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Heebo', sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b, #0f172a 60%, #020617);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(30, 41, 59, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 50%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      transition: transform 0.15s ease;
+    }
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+    @keyframes pulseFast {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .timer-urgent {
+      animation: pulseFast 0.6s infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+  <div id="app" class="w-full max-w-md mx-auto">
+    <header class="text-center mb-6">
+      <div class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold mb-2">
+        ⚖️ מחלקת הבג"צים • משחק סולו • עד 3 מילים
+      </div>
+      <h1 class="text-4xl font-black tracking-tight gold-gradient">בוידעם</h1>
+      <p class="text-slate-400 text-sm mt-1">7 שאלות • 20 שניות לשאלה • ניקוד יצירתיות 10–100</p>
+    </header>
+
+    <!-- START -->
+    <section id="view-start" class="glass rounded-3xl p-6 shadow-2xl space-y-5">
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">שם או כינוי לכרטיס התוצאה</label>
+        <input id="player-name" type="text" maxlength="20" placeholder="למשל: מתמחה בבג״ץ"
+          class="w-full px-4 py-3 rounded-xl bg-slate-900/80 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <ul class="text-xs text-slate-300 space-y-1.5 bg-slate-900/50 rounded-2xl p-4 border border-slate-800">
+        <li>• כל שחקן משחק לבד ומשווה תוצאות בקבוצה.</li>
+        <li>• 20 שניות לכל שאלה — איחור = 0 נקודות.</li>
+        <li>• תשובה של עד 3 מילים בלבד (ללא שפה גסה).</li>
+      </ul>
+
+      <p id="start-error" class="text-rose-400 text-xs text-center hidden"></p>
+
+      <button onclick="startSoloGame()"
+        class="w-full py-3.5 rounded-xl btn-primary text-slate-950 font-black text-lg shadow-lg shadow-amber-500/20">
+        🚀 התחל משחק
+      </button>
+    </section>
+
+    <!-- QUESTION -->
+    <section id="view-question" class="glass rounded-3xl p-6 shadow-2xl space-y-5 hidden">
+      <div class="flex justify-between items-center">
+        <span class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+          שאלה <span id="q-number">1</span> מתוך 7
+        </span>
+        <div id="timer-box" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-700 font-black text-amber-400">
+          <span>⏱️</span>
+          <span id="timer-seconds">20</span>
+        </div>
+      </div>
+
+      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div id="timer-bar" class="h-full bg-amber-400 transition-all duration-200" style="width: 100%"></div>
+      </div>
+
+      <div class="bg-slate-900/70 rounded-2xl p-5 border border-slate-700/80 min-h-[100px] flex items-center justify-center text-center">
+        <h2 id="q-text" class="text-xl font-bold leading-snug text-white"></h2>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex justify-between items-center text-xs">
+          <span class="text-slate-400">עד 3 מילים בלבד</span>
+          <span id="word-counter" class="font-bold text-emerald-400">0 / 3 מילים</span>
+        </div>
+        <input id="answer-input" type="text" maxlength="60" oninput="updateWordCounter()"
+          onkeydown="if(event.key==='Enter') submitCurrent(false)"
+          placeholder="כתוב תשובה קצרה..."
+          class="w-full px-4 py-3.5 rounded-xl bg-slate-900/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+        <p id="answer-error" class="text-rose-400 text-xs hidden"></p>
+        <button onclick="submitCurrent(false)"
+          class="w-full py-3 rounded-xl btn-primary text-slate-950 font-black text-base shadow-md">
+          שלח תשובה ⚡
+        </button>
+      </div>
+    </section>
+
+    <!-- ROUND RESULT -->
+    <section id="view-round" class="glass rounded-3xl p-6 shadow-2xl space-y-4 hidden">
+      <div class="flex justify-between items-center">
+        <span class="text-xs font-bold text-amber-400">סיבוב <span id="r-num">1</span> / 7</span>
+        <span class="text-xs font-bold text-slate-300">סה״כ: <span id="r-total" class="text-amber-300">0</span> נק׳</span>
+      </div>
+
+      <p id="r-question" class="text-sm text-slate-300"></p>
+
+      <div class="p-4 rounded-2xl bg-slate-900/85 border border-slate-700/80 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs text-slate-400">התשובה שלך</span>
+          <span id="r-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300">+0 נק׳</span>
+        </div>
+        <p id="r-answer" class="text-lg font-bold text-white"></p>
+        <p id="r-reason" class="text-xs text-slate-400"></p>
+      </div>
+
+      <button id="btn-next" onclick="nextQuestion()"
+        class="w-full py-3.5 rounded-xl btn-primary text-slate-950 font-black text-base">
+        לשאלה הבאה ⬅️
+      </button>
+    </section>
+
+    <!-- FINAL -->
+    <section id="view-final" class="glass rounded-3xl p-6 shadow-2xl space-y-5 hidden">
+      <div class="text-center space-y-1">
+        <div class="text-5xl">🏆</div>
+        <h2 id="final-name" class="text-xl font-bold text-slate-200"></h2>
+        <div class="text-4xl font-black gold-gradient"><span id="final-score">0</span> נק׳</div>
+        <p class="text-xs text-slate-400">מקסימום אפשרי: 700 נקודות</p>
+      </div>
+
+      <div id="final-breakdown" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+
+      <div class="space-y-2">
+        <button onclick="copySummary()" id="btn-copy-summary"
+          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-bold text-sm text-white transition">
+          📋 העתק סיכום לשיתוף בוואטסאפ
+        </button>
+        <button onclick="resetGame()"
+          class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold text-sm text-white">
+          שחק שוב 🔄
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      "תירוץ לבקשת ארכה חמישית?",
+      "מה כתוב בפתק של השופטים?",
+      "פתיח לעתירה שתידחה על הסף?",
+      "למה הרכבת לירושלים נעצרה הבוקר?",
+      "לאן נעלם קלסר הנספחים לדיון?",
+      "מה עושים מיד אחרי דיון מתיש?",
+      "כותרת פסק הדין על השנה?"
+    ];
+
+    const BLOCKED_TERMS = [
+      'מניאק', 'זבל', 'חרא', 'שרמוטה', 'זונה', 'בן זונה', 'בנזונה', 'פאק', 'פאקינג',
+      'שיט', 'קקה', 'פיפי', 'קקי', 'טמבל', 'אידיוט', 'מטומטם', 'אדיוט', 'כוס', 'זין',
+      'תחת', 'שמוק', 'מפגר', 'אוטיסט', 'הומו', 'קוקסינל', 'fuck', 'shit', 'bitch', 'asshole'
+    ];
+
+    let playerName = '';
+    let qIndex = 0;
+    let totalScore = 0;
+    let deadline = 0;
+    let timerId = null;
+    let history = [];
+
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[\u0591-\u05C7]/g, '')
+        .replace(/[^\u0590-\u05FFa-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function isProfane(str) {
+      const norm = normalizeText(str);
+      const compact = norm.replace(/\s+/g, '');
+      return BLOCKED_TERMS.some(term => {
+        const tNorm = normalizeText(term);
+        const tCompact = tNorm.replace(/\s+/g, '');
+        return norm.includes(tNorm) || (tCompact.length >= 4 && compact.includes(tCompact));
+      });
+    }
+
+    function getWords(str) {
+      return String(str || '').trim().split(/\s+/).filter(Boolean);
+    }
+
+    function updateWordCounter() {
+      const val = document.getElementById('answer-input').value;
+      const count = getWords(val).length;
+      const el = document.getElementById('word-counter');
+      document.getElementById('answer-error').classList.add('hidden');
+      el.textContent = `${count} / 3 מילים`;
+      el.className = count > 3 ? 'font-bold text-rose-400' : 'font-bold text-emerald-400';
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('start-error');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function startSoloGame() {
+      const name = document.getElementById('player-name').value.trim();
+      if (!name) return showError('נא להזין שם או כינוי');
+      if (isProfane(name)) return showError('נא לבחור כינוי הולם ללא שפה גסה');
+
+      playerName = name;
+      qIndex = 0;
+      totalScore = 0;
+      history = [];
+      openQuestion();
+    }
+
+    function openQuestion() {
+      showView('view-question');
+      document.getElementById('q-number').textContent = qIndex + 1;
+      document.getElementById('q-text').textContent = QUESTIONS[qIndex];
+
+      const input = document.getElementById('answer-input');
+      input.value = '';
+      document.getElementById('answer-error').classList.add('hidden');
+      updateWordCounter();
+      setTimeout(() => input.focus(), 50);
+
+      deadline = Date.now() + 20000;
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        const rem = Math.max(0, deadline - Date.now());
+        const sec = Math.ceil(rem / 1000);
+        const pct = (rem / 20000) * 100;
+
+        const secEl = document.getElementById('timer-seconds');
+        const barEl = document.getElementById('timer-bar');
+        const boxEl = document.getElementById('timer-box');
+
+        secEl.textContent = sec;
+        barEl.style.width = pct + '%';
+
+        if (sec <= 5) {
+          barEl.className = 'h-full bg-rose-500 transition-all duration-200';
+          secEl.className = 'text-rose-400';
+          boxEl.classList.add('timer-urgent');
+        } else if (sec <= 10) {
+          barEl.className = 'h-full bg-orange-400 transition-all duration-200';
+          secEl.className = 'text-orange-400';
+          boxEl.classList.remove('timer-urgent');
+        } else {
+          barEl.className = 'h-full bg-amber-400 transition-all duration-200';
+          secEl.className = 'text-amber-400';
+          boxEl.classList.remove('timer-urgent');
+        }
+
+        if (rem <= 0) {
+          clearInterval(timerId);
+          submitCurrent(true);
+        }
+      }, 150);
+    }
+
+    function submitCurrent(isTimeout) {
+      const raw = document.getElementById('answer-input').value.trim();
+      const words = getWords(raw);
+      const err = document.getElementById('answer-error');
+
+      if (!isTimeout) {
+        if (!raw) {
+          err.textContent = 'נא לכתוב תשובה (עד 3 מילים)';
+          return err.classList.remove('hidden');
+        }
+        if (words.length > 3) {
+          err.textContent = 'חריגה מ-3 מילים — קצר את התשובה';
+          return err.classList.remove('hidden');
+        }
+        if (isProfane(raw)) {
+          err.textContent = 'התשובה נחסמה — שפה גסה אינה מתקבלת';
+          return err.classList.remove('hidden');
+        }
+      }
+
+      clearInterval(timerId);
+      const evalRes = evaluateAnswer(raw, isTimeout);
+      totalScore += evalRes.score;
+
+      history.push({
+        q: QUESTIONS[qIndex],
+        answer: evalRes.blocked ? '' : raw,
+        score: evalRes.score,
+        reason: evalRes.reason
+      });
+
+      showView('view-round');
+      document.getElementById('r-num').textContent = qIndex + 1;
+      document.getElementById('r-total').textContent = totalScore;
+      document.getElementById('r-question').textContent = QUESTIONS[qIndex];
+      document.getElementById('r-answer').textContent = (!evalRes.blocked && raw) ? `״${raw}״` : 'לא הוגשה תשובה / נפסל';
+      document.getElementById('r-reason').textContent = `⚖️ ${evalRes.reason}`;
+
+      const badge = document.getElementById('r-badge');
+      badge.textContent = `+${evalRes.score} נק׳`;
+      badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-black ' +
+        (evalRes.score >= 70 ? 'bg-emerald-500/20 text-emerald-300' :
+         evalRes.score > 0 ? 'bg-amber-500/20 text-amber-300' :
+         'bg-rose-500/20 text-rose-300');
+
+      document.getElementById('btn-next').textContent =
+        qIndex >= QUESTIONS.length - 1 ? 'לסיכום הסופי 🏆' : 'לשאלה הבאה ⬅️';
+    }
+
+    function evaluateAnswer(raw, isTimeout) {
+      const text = (raw || '').trim();
+      if (!text) {
+        return { score: 0, reason: isTimeout ? 'נגמר הזמן (0 נקודות)' : 'לא הוגשה תשובה', blocked: false };
+      }
+      if (isProfane(text)) {
+        return { score: 0, reason: 'נפסל — שפה גסה או פוגענית', blocked: true };
+      }
+
+      const words = getWords(text);
+      if (words.length > 3) {
+        return { score: 10, reason: 'חריגה מ-3 מילים — ניקוד מינימלי', blocked: false };
+      }
+
+      const legalTerms = [
+        'ארכה', 'עליון', 'בג״ץ', 'בגץ', 'שופטים', 'עתירה', 'קלסר', 'נספחים',
+        'רכבת', 'ירושלים', 'סבירות', 'מידתיות', 'פרוטוקול', 'קפה', 'לשכה', 'דיון'
+      ];
+
+      let points = 30;
+      if (words.length === 2 || words.length === 3) points += 20;
+      const unique = new Set(words.map(normalizeText));
+      if (unique.size === words.length && words.length >= 2) points += 15;
+      if (legalTerms.some(k => text.includes(k))) points += 25;
+      if (/["״'?!]/.test(text)) points += 10;
+
+      const score = Math.max(10, Math.min(100, Math.round(points / 10) * 10));
+      const notes = {
+        100: 'פגיעה בול ב-3 מילים — שנינות ברמת הרכב מורחב.',
+        90: 'קצר, חד ומדויק — טיעון מנצח.',
+        80: 'יצירתיות גבוהה במסגרת המגבלה.',
+        70: 'ניסוח מקורי שמתאים לבג״ץ.',
+        60: 'סביר בהחלט, קולע לעניין.',
+        50: 'עובר סף, בלי זיקוקים.',
+        40: 'מעט כללי, אפשר לחדד.',
+        30: 'קצר מדי לריגוש.',
+        20: 'דל ביצירתיות.',
+        10: 'נדחה על הסף.'
+      };
+      return { score, reason: notes[score] || 'התקבל לתיק.', blocked: false };
+    }
+
+    function nextQuestion() {
+      if (qIndex + 1 < QUESTIONS.length) {
+        qIndex++;
+        openQuestion();
+      } else {
+        showFinal();
+      }
+    }
+
+    function showFinal() {
+      showView('view-final');
+      document.getElementById('final-name').textContent = playerName;
+      document.getElementById('final-score').textContent = totalScore;
+
+      const box = document.getElementById('final-breakdown');
+      box.innerHTML = '';
+      history.forEach((h, i) => {
+        const div = document.createElement('div');
+        div.className = 'p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs flex justify-between items-center gap-2';
+        div.innerHTML = `
+          <div class="truncate">
+            <span class="text-slate-400 font-bold">${i + 1}.</span>
+            <span class="text-white font-semibold">${h.answer ? `״${escapeHtml(h.answer)}״` : 'לא הוגש / נפסל'}</span>
+          </div>
+          <span class="font-black text-amber-400 shrink-0">${h.score} נק׳</span>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function copySummary() {
+      const lines = [
+        `⚖️ בוידעם בג"צים (סולו) — ${playerName}`,
+        `ציון סופי: ${totalScore} / 700`,
+        ...history.map((h, i) => `${i + 1}. ${h.answer || '—'} (${h.score})`)
+      ];
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        const btn = document.getElementById('btn-copy-summary');
+        btn.textContent = '✅ הועתק! אפשר להדביק בוואטסאפ';
+        setTimeout(() => btn.textContent = '📋 העתק סיכום לשיתוף בוואטסאפ', 2500);
+      });
+    }
+
+    function resetGame() {
+      clearInterval(timerId);
+      document.getElementById('start-error').classList.add('hidden');
+      showView('view-start');
+    }
+
+    function showView(id) {
+      ['view-start', 'view-question', 'view-round', 'view-final'].forEach(v => {
+        document.getElementById(v).classList.toggle('hidden', v !== id);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
